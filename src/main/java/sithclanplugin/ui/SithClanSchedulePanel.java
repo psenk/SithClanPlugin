@@ -116,7 +116,7 @@ public class SithClanSchedulePanel extends JPanel
     private static final String REFRESH_SCHEDULE_BUTTON = "Refresh Schedule";
     private static final String EXPAND_ALL_BUTTON = "Expand All";
     private static final String COLLAPSE_ALL_BUTTON = "Collapse All";
-    private static final String RATE_LIMITED_WARNING = "<html><center>Please wait and try again in a few minutes.</center></html>";
+    private static final String RATE_LIMITED_WARNING = "<html><center>Try again in a few minutes.</center></html>";
     private static final String SCHEDULE_ERROR = "Unable to obtain schedule.";
     private static final String NO_EVENTS_SCHEDULED_TODAY = "No events scheduled today.";
     private static final String CHECKBOX_TOOLTIP = "Check box to receive notification before event start.";
