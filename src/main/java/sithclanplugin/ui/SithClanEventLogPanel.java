@@ -590,7 +590,6 @@ public class SithClanEventLogPanel extends JPanel
         importButton.setVisible(enabled);
         importOtherButton.setVisible(enabled);
     }
-}
 
     /**
      * Helper method to create buttons

@@ -257,10 +257,10 @@ public class SithClanSchedulePanel extends JPanel
 
             // container for all events each day
             JPanel dailyEvents = createDailyEventsPanel();
-            // create interactable date label to collapse/expand days events
+            // interactable dropdown for daily events
             LocalDate parsedDate = LocalDate.parse(currentDay, SithClanConstants.DATE_FORMATTER);
             String dayOfWeekName = parsedDate.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US);
-            String labelText = currentDay + " - " + dayOfWeekName;
+            String labelText = dayOfWeekName + " - " + currentDay;
             JLabel dateLabel = createDateLabel(labelText, dailyEvents);
 
             scheduleContainer.add(dateLabel);
