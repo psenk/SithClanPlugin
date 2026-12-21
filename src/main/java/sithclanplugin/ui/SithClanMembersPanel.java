@@ -137,6 +137,7 @@ public class SithClanMembersPanel extends JPanel
     private static final String ABOUT_ME_INSTRUCTIONS = "<html><center>Edit your About Me (max 200 characters)</center></html>";
     private static final String ABOUT_ME_SAVE = "Save";
     private static final String ABOUT_ME_CANCEL = "Cancel";
+    private static final String ABOUT_ME_LOAD_FAILED = "Unable to load About Me.";
     private static final String ABOUT_ME_FAILED = "Save failed.  Please try again.";
     private static final String ABOUT_ME_SUCCESSFUL = "About me saved successfully.";
     private static final String MEMBER_RANK = "<u>Rank</u>: "; // trailing space intentional
@@ -193,11 +194,8 @@ public class SithClanMembersPanel extends JPanel
         buttonPanel.setLayout(new BoxLayout(buttonPanel, BoxLayout.Y_AXIS));
 
         searchMemberButton = createButton(MEMBERS_SEARCH_BUTTON);
-
         showAllMembersButton = createButton(MEMBERS_SHOW_ALL_BUTTON);
-
         refreshRosterButton = createButton(MEMBERS_REFRESH_ROSTER_BUTTON);
-
         editAboutMeButton = createButton(ABOUT_ME_BUTTON);
         editAboutMeButton.setVisible(false);
 
@@ -338,21 +336,25 @@ public class SithClanMembersPanel extends JPanel
         // edit about me action
         editAboutMeButton.addActionListener(e ->
         {
-            // hide members area, show about me ui
-            membersAreaLabel.setVisible(false);
-            membersAreaScrollPane.setVisible(false);
-            aboutMeTextArea.setText("");
-            aboutMePanel.setVisible(true);
-
+            
             // fetch existing about me
             executor.submit(() ->
             {
                 String existingAboutMe = fetchAboutMe(state.getPlayerName());
                 SwingUtilities.invokeLater(() ->
                 {
-                    String aboutMe = existingAboutMe == null ? "" : existingAboutMe;
-                    aboutMeTextArea.setText(aboutMe);
-                    aboutMeCharCount.setText(aboutMe.length() + "/" + ABOUT_ME_LENGTH);
+                    if (existingAboutMe == null) {
+                        showErrorMessage(ABOUT_ME_LOAD_FAILED);
+                        return;
+                    }
+                    
+                    aboutMeTextArea.setText(existingAboutMe);
+                    aboutMeCharCount.setText(existingAboutMe.length() + "/" + ABOUT_ME_LENGTH);
+
+                    // hide members area, show about me ui
+                    membersAreaLabel.setVisible(false);
+                    membersAreaScrollPane.setVisible(false);
+                    aboutMePanel.setVisible(true);
                 });
             });
         });
@@ -883,8 +885,7 @@ public class SithClanMembersPanel extends JPanel
             return null;
         }
 
-        String text = json.get("aboutMe").getAsString();
-        return text.isBlank() ? null : text;
+        return json.get("aboutMe").getAsString();
     }
 
     /**

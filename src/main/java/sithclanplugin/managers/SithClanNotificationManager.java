@@ -25,16 +25,12 @@
 
 package sithclanplugin.managers;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.List;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -66,7 +62,7 @@ public class SithClanNotificationManager
     @Inject
     private SithClanConfig config;
 
-    private final Map<String, ScheduledFuture<?>> scheduledNotifications = new HashMap<>();
+    private final List<ScheduledFuture<?>> scheduledNotifications = new ArrayList<>();
 
     private static final String EVENT_NOTIFICATION = "Clan event starting soon: "; // trailing space intentional
 
@@ -76,78 +72,49 @@ public class SithClanNotificationManager
      * @param schedule
      *                     ArrayList<SithClanDaySchedule> clan event schedule
      */
-    public void scheduleNotifications(ArrayList<SithClanDaySchedule> schedule)
+    public synchronized void scheduleNotifications(ArrayList<SithClanDaySchedule> schedule)
     {
+        // start fresh
+        cancelAllNotifications();
+
         // check if enabled in config
         if (!config.eventNotifications())
         {
             return;
         }
 
-        log.info("Scheduling event notifications..");
-        // cancel notifications if no longer in schedule
-        Set<String> incomingEvents = new HashSet<>();
-        for (SithClanDaySchedule day : schedule)
-        {
-            for (SithClanEvent event : day.getEvents())
-            {
-                incomingEvents.add(SithClanUtil.removeEmojis(event.getEventTitle()));
-            }
-        }
-
-        scheduledNotifications.entrySet().removeIf(entry ->
-        {
-            if (!incomingEvents.contains(entry.getKey()))
-            {
-                entry.getValue().cancel(false);
-                return true;
-            }
-            return false;
-        });
         // iterate thru schedule
         for (SithClanDaySchedule day : schedule)
         {
-            String currentDay = day.getDate();
             for (SithClanEvent event : day.getEvents())
             {
                 String eventTitle = SithClanUtil.removeEmojis(event.getEventTitle());
 
-                // skip if already scheduled
-                if (scheduledNotifications.containsKey(eventTitle))
-                {
-                    continue;
-                }
-
-                // checks if event subscribed to in config file
+                // checks if event subscribed to
                 if (!fileManager.isSubscribed(eventTitle))
                 {
                     continue;
                 }
 
-                String currentTime = event.getEventTime();
                 try
                 {
                     // convert to users local time
-                    ZonedDateTime estTime = ZonedDateTime.of(
-                            LocalDate.parse(currentDay, SithClanConstants.DATE_FORMATTER),
-                            LocalTime.parse(currentTime, SithClanConstants.TIME_FORMATTER),
+                    ZonedDateTime eventTime = ZonedDateTime.of(
+                            LocalDate.parse(day.getDate(), SithClanConstants.DATE_FORMATTER),
+                            LocalTime.parse(event.getEventTime(), SithClanConstants.TIME_FORMATTER),
                             SithClanConstants.EST_ZONE);
-                    ZonedDateTime localDateTime = estTime.withZoneSameInstant(ZoneId.systemDefault());
+                    ZonedDateTime alertTime = eventTime.minusMinutes(config.eventAlertTimeBuffer());
+                    long delay = Duration.between(ZonedDateTime.now(), alertTime).toMillis();
 
-                    // checks if event has already passed
-                    long delay = ChronoUnit.MINUTES.between(ZonedDateTime.now(), localDateTime)
-                            - config.eventAlertTimeBuffer();
+                    // skip if alert time already passed
+                    if (delay < 0)
+                    {
+                        continue;
+                    }
 
                     // schedule event
-                    if (delay >= 0)
-                    {
-                        ScheduledFuture<?> future = executor.schedule(() ->
-                        {
-                            notifier.notify(EVENT_NOTIFICATION + eventTitle);
-                            scheduledNotifications.remove(eventTitle);
-                        }, delay, TimeUnit.MINUTES);
-                        scheduledNotifications.put(eventTitle, future);
-                    }
+                    scheduledNotifications.add(executor.schedule(() -> notifier.notify(EVENT_NOTIFICATION + eventTitle),
+                            delay, TimeUnit.MILLISECONDS));
                 } catch (Exception e)
                 {
                     log.error("Exception while scheduling event notifications: {}", e.getMessage(), e);
@@ -161,7 +128,7 @@ public class SithClanNotificationManager
      */
     private void cancelAllNotifications()
     {
-        for (ScheduledFuture<?> future : scheduledNotifications.values())
+        for (ScheduledFuture<?> future : scheduledNotifications)
         {
             future.cancel(false);
         }
@@ -171,7 +138,7 @@ public class SithClanNotificationManager
     /**
      * Cancel all notifications
      */
-    public void shutDown()
+    public synchronized void shutDown()
     {
         cancelAllNotifications();
     }

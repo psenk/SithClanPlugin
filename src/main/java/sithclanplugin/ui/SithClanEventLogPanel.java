@@ -110,6 +110,7 @@ public class SithClanEventLogPanel extends JPanel
     private static final String SELECT_EVENT_LOG_FILE = "Select Event Log File";
     private static final String FILE_FILTER_DESCRIPTION = "Text files (*.txt)";
     private static final String EVENT_LOG_FILE_EXTENSION = "txt";
+    private static final String SINGLE_MESSAGE_FOOTER = "\n*Sent from Sith Clan Runelite plugin, message 1 of 1*";
     private static final int DISCORD_MAX_LENGTH = 2000;
 
     SithClanEventLogPanel()
@@ -159,7 +160,20 @@ public class SithClanEventLogPanel extends JPanel
         importOtherButton.addActionListener(e -> importOtherEventFile());
 
         // submit button action
-        submitButton.addActionListener(e -> executor.submit(() -> validateEventLog(eventLogTextArea.getText())));
+        submitButton.addActionListener(e ->
+        {
+            submitButton.setEnabled(false);
+            executor.submit(() ->
+            {
+                try
+                {
+                    validateEventLog(eventLogTextArea.getText());
+                } finally
+                {
+                    SwingUtilities.invokeLater(() -> submitButton.setEnabled(true));
+                }
+            });
+        });
 
         buttonPanel.add(Box.createRigidArea(new Dimension(0, 10)));
         buttonPanel.add(importButton);
@@ -198,7 +212,7 @@ public class SithClanEventLogPanel extends JPanel
         // validate webhook URL
         if (!webhookUrl.startsWith(DISCORD_WEBHOOK_PREFIX))
         {
-            log.warn("Event log submission failed: invalid webhook URL '{}'", webhookUrl);
+            log.warn("Event log submission failed: invalid webhook URL.");
             SwingUtilities.invokeLater(() -> showError(INVALID_WEBHOOK_URL));
             return;
         }
@@ -380,11 +394,12 @@ public class SithClanEventLogPanel extends JPanel
     private ArrayList<String> buildDiscordMessages(String eventLog)
     {
         // only one post needed
-        if (eventLog.length() <= DISCORD_MAX_LENGTH)
+        String singleMessage = eventLog + SINGLE_MESSAGE_FOOTER;
+        if (singleMessage.length() <= DISCORD_MAX_LENGTH)
         {
-            ArrayList<String> singleMessage = new ArrayList<>();
-            singleMessage.add(eventLog + "\n*Sent from Sith Clan RuneLite Plugin, message 1 of 1*");
-            return singleMessage;
+            ArrayList<String> messages = new ArrayList<>();
+            messages.add(singleMessage);
+            return messages;
         }
 
         // split event log
@@ -477,7 +492,7 @@ public class SithClanEventLogPanel extends JPanel
         }
         message.append("```\n");
         message.append(footer);
-        message.append("\n\n*Sent from Sith Clan RuneLite Plugin, message ").append(messageNumber).append(" of ")
+        message.append("\n\n*Sent from Sith Clan Runelite plugin, message ").append(messageNumber).append(" of ")
                 .append(totalMessages).append("*");
         return message.toString();
     }

@@ -175,22 +175,22 @@ public class SithClanUtil
      */
     public static String executeRequest(OkHttpClient client, Request request)
     {
-        log.debug("Sending {} request to {}", request.method(), request.url());
+        log.debug("Sending {} request to {}", request.method(), safeUrl(request));
 
         try (Response response = client.newCall(request).execute())
         {
             ResponseBody responseBody = response.body();
             if (responseBody == null || !response.isSuccessful())
             {
-                log.warn("Request to {} failed with status code: {}", request.url(), response.code());
+                log.warn("Request to {} failed with status code: {}", safeUrl(request), response.code());
                 return null;
             }
             String body = responseBody.string();
-            log.info("Request to {} succeeded ({} bytes)", request.url(), body.length());
+            log.info("Request to {} succeeded ({} bytes)", safeUrl(request), body.length());
             return body;
         } catch (Exception e)
         {
-            log.error("Exception during request to {}: {}", request.url(), e.getMessage(), e);
+            log.error("Exception during request to {}: {}", safeUrl(request), e.getMessage(), e);
             return null;
         }
     }
@@ -462,5 +462,18 @@ public class SithClanUtil
         }
         result.append("</html>");
         return result.toString();
+    }
+
+    /**
+     * Get a version of the request URL that is safe to log.
+     * 
+     * @param request
+     *                    HTTP request
+     * @return String safe URL.
+     */
+    private static String safeUrl(Request request)
+    {
+        String url = request.url().toString();
+        return url.startsWith(SithClanConstants.URI_PREFIX + "/") ? url : request.url().host();
     }
 }

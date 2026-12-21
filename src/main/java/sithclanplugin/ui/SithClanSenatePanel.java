@@ -37,6 +37,7 @@ import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -130,6 +131,11 @@ public class SithClanSenatePanel extends JPanel
                 SwingUtilities.invokeLater(() ->
                 {
                     handlePostStatus(status, senatePostScheduleTextArea, EVENT_TEXT_AREA_DEFAULT);
+                    if (!eventSchedule.getScheduleErrors().isEmpty())
+                    {
+                        JOptionPane.showMessageDialog(this,
+                                "Please fix the following:\n" + String.join("\n", eventSchedule.getScheduleErrors()));
+                    }
                 });
             });
         });

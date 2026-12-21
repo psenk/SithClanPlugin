@@ -37,6 +37,7 @@ import java.time.ZonedDateTime;
 import java.time.format.TextStyle;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Locale;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -137,7 +138,6 @@ public class SithClanSchedulePanel extends JPanel
         // shows status and error messages
         statusLabel = SithClanUtil.createStatusLabel();
         statusPanel = SithClanUtil.createStatusPanel(statusLabel);
-        this.add(statusPanel);
 
         // warning if schedule is expired
         scheduleExpiredLabel = new JLabel(SCHEDULE_EXPIRED_WARNING);
@@ -151,7 +151,10 @@ public class SithClanSchedulePanel extends JPanel
         topPanel.setLayout(new BoxLayout(topPanel, BoxLayout.Y_AXIS));
         topPanel.add(schedulePanelLabel);
         topPanel.add(Box.createRigidArea(new Dimension(0, 10)));
+        topPanel.add(statusPanel);
+        topPanel.add(Box.createRigidArea(new Dimension(0, 10)));
         topPanel.add(scheduleExpiredLabel);
+        topPanel.add(Box.createRigidArea(new Dimension(0, 10)));
 
         this.add(topPanel);
 
@@ -258,9 +261,15 @@ public class SithClanSchedulePanel extends JPanel
             // container for all events each day
             JPanel dailyEvents = createDailyEventsPanel();
             // interactable dropdown for daily events
-            LocalDate parsedDate = LocalDate.parse(currentDay, SithClanConstants.DATE_FORMATTER);
-            String dayOfWeekName = parsedDate.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US);
-            String labelText = dayOfWeekName + " - " + currentDay;
+            String labelText = currentDay;
+            try
+            {
+                LocalDate parsedDate = LocalDate.parse(currentDay, SithClanConstants.DATE_FORMATTER);
+                labelText = parsedDate.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US) + " - " + currentDay;
+            } catch (Exception e)
+            {
+                log.warn("Unable to read schedule date: {}", currentDay);
+            }
             JLabel dateLabel = createDateLabel(labelText, dailyEvents);
 
             scheduleContainer.add(dateLabel);
@@ -270,8 +279,7 @@ public class SithClanSchedulePanel extends JPanel
             // add blank list if no events on day
             ArrayList<SithClanEvent> rawEvents = day.getEvents();
             ArrayList<SithClanEvent> events = (rawEvents != null) ? new ArrayList<>(rawEvents) : new ArrayList<>();
-            events.sort((e1, e2) -> LocalTime.parse(e1.getEventTime(), SithClanConstants.TIME_FORMATTER)
-                    .compareTo(LocalTime.parse(e2.getEventTime(), SithClanConstants.TIME_FORMATTER)));
+            events.sort(Comparator.comparing(this::parseEventTime));
 
             // no scheduled events this day
             if (events.isEmpty())
@@ -770,6 +778,24 @@ public class SithClanSchedulePanel extends JPanel
         {
             // log.debug("Stopping next event refresh task");
             nextEventRefreshTask.cancel(false);
+        }
+    }
+
+    /**
+     * Parse event time for sorting.
+     * 
+     * @param event
+     *                  SithClanEvent clan event object
+     * @return LocalTime parsed event time
+     */
+    private LocalTime parseEventTime(SithClanEvent event)
+    {
+        try
+        {
+            return LocalTime.parse(event.getEventTime(), SithClanConstants.TIME_FORMATTER);
+        } catch (Exception e)
+        {
+            return LocalTime.MAX;
         }
     }
 }

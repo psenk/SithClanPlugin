@@ -26,6 +26,8 @@
 package sithclanplugin.eventschedule;
 
 import java.lang.reflect.Type;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 
@@ -74,6 +76,7 @@ public class SithClanEventSchedule
 
     private ArrayList<SithClanDaySchedule> schedule;
     private ZonedDateTime lastTimeScheduleFetched;
+    private ArrayList<String> scheduleErrors = new ArrayList<>();
 
     private static final int SCHEDULE_FETCH_COOLDOWN_MINUTES = 5;
 
@@ -164,6 +167,7 @@ public class SithClanEventSchedule
      */
     public int parseScheduleForPost(String scheduleInput)
     {
+        scheduleErrors = new ArrayList<>();
         if (scheduleInput.isBlank())
         {
             log.warn("Schedule post failed: no input");
@@ -177,6 +181,13 @@ public class SithClanEventSchedule
         if (newSchedule == null || newSchedule.isEmpty())
         {
             log.warn("Schedule conversion failed.");
+            return SithClanConstants.STATUS_BAD_INPUT;
+        }
+        // rejects dates and times that cannot be displayed
+        scheduleErrors = findScheduleErrors(newSchedule);
+        if (!scheduleErrors.isEmpty())
+        {
+            log.warn("Schedule validation failed: {}", scheduleErrors);
             return SithClanConstants.STATUS_BAD_INPUT;
         }
         // store schedule as JSON object
@@ -270,7 +281,7 @@ public class SithClanEventSchedule
 
                 // create and setup day
                 currentDay = new SithClanDaySchedule();
-                currentDay.setDate(line.substring(2));
+                currentDay.setDate(line.substring(2).trim());
                 currentDay.setEvents(new ArrayList<>());
             }
             // parse event title
@@ -299,7 +310,7 @@ public class SithClanEventSchedule
             // parse event host (optional info)
             else if (currentEvent != null && line.startsWith("Hosted by:"))
             {
-                currentEvent.setEventHost(line.substring(11));
+                currentEvent.setEventHost(line.substring("Hosted by:".length()).trim());
             }
 
             // parse event location
@@ -379,5 +390,52 @@ public class SithClanEventSchedule
         this.lastTimeScheduleFetched = ZonedDateTime.now();
         // schedule event notifications
         notificationManager.scheduleNotifications(schedule);
+    }
+
+    /**
+     * Find dates and times plugin would be unable to read.
+     * 
+     * @param schedule
+     *                     Sith Clan event schedule for the day
+     * @return ArrayList list of errors
+     */
+    private ArrayList<String> findScheduleErrors(ArrayList<SithClanDaySchedule> schedule)
+    {
+        ArrayList<String> errors = new ArrayList<>();
+        for (SithClanDaySchedule day : schedule)
+        {
+            if (!isValid(() -> LocalDate.parse(day.getDate(), SithClanConstants.DATE_FORMATTER)))
+            {
+                errors.add("Bad date: \"" + day.getDate() + "\" (use 3/2/2026 format)");
+            }
+            for (SithClanEvent event : day.getEvents())
+            {
+                if (!isValid(() -> LocalTime.parse(event.getEventTime(), SithClanConstants.TIME_FORMATTER)))
+                {
+                    errors.add(day.getDate() + ", " + event.getEventTitle() + ": bad time \"" + event.getEventTime()
+                            + "\" (use 8:00 PM format)");
+                }
+            }
+        }
+        return errors;
+    }
+
+    /**
+     * Check if parsing succeeds.
+     * 
+     * @param parse
+     *                  Runnable to parse.
+     * @return boolean True if successful.
+     */
+    private boolean isValid(Runnable parse)
+    {
+        try
+        {
+            parse.run();
+            return true;
+        } catch (Exception e)
+        {
+            return false;
+        }
     }
 }

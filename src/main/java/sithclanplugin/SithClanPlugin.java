@@ -425,6 +425,12 @@ public class SithClanPlugin extends Plugin
 			}
 		}
 
+		// reschedule alerts when alert settings change
+		if (event.getKey().equals("eventNotifications") || event.getKey().equals("eventAlertTimeBuffer"))
+		{
+			notificationManager.scheduleNotifications(eventSchedule.getSchedule());
+		}
+
 		// senate options
 		if (event.getKey().equals("senateApiKey"))
 		{

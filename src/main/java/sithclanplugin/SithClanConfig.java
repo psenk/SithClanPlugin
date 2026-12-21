@@ -57,7 +57,7 @@ public interface SithClanConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "eventLogWebhook", name = "Discord Event Log Webhook URL", description = "Discord webhook URL to post event logs", section = "eventsSection", position = 3)
+	@ConfigItem(keyName = "eventLogWebhook", name = "Discord Event Log Webhook URL", description = "Discord webhook URL to post event logs", section = "eventsSection", position = 3, secret = true)
 	default String eventLogWebhook()
 	{
 		return "".trim();
@@ -78,7 +78,7 @@ public interface SithClanConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(keyName = "senateApiKey", name = "Senate API Key", description = "API Key for access to Senate member plugin options", section = "miscSection", position = 999)
+	@ConfigItem(keyName = "senateApiKey", name = "Senate API Key", description = "API Key for access to Senate member plugin options", section = "miscSection", position = 999, secret = true)
 	default String senateApiKey()
 	{
 		return "".trim();
