@@ -26,7 +26,6 @@
 package sithclanplugin.managers;
 
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
@@ -44,11 +43,12 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.RuneLite;
 import sithclanplugin.util.SithClanConstants;
 
+// refactored dec 22
+
 @Slf4j
 @Singleton
 public class SithClanFileManager
 {
-
     @Inject
     private Gson gson;
 
@@ -71,9 +71,9 @@ public class SithClanFileManager
      */
 
     /**
-     * Check if user has a saved event schedule file to load
+     * Check if local saved file exists.
      * 
-     * @return boolean has local schedule file
+     * @return boolean True if file exists
      */
     public boolean hasSavedSchedule()
     {
@@ -81,17 +81,16 @@ public class SithClanFileManager
     }
 
     /**
-     * Save event schedule to local file
+     * Save event schedule to plugin folder.
      * 
      * @param data
      *                 String JSON schedule
      */
     public void saveScheduleLocally(String data)
     {
-        try (FileWriter fileWriter = new FileWriter(storedScheduleFile))
+        try
         {
-            // write data to file
-            fileWriter.write(data);
+            Files.writeString(storedScheduleFile.toPath(), data, StandardCharsets.UTF_8);
         } catch (Exception e)
         {
             log.error("Exception while saving schedule to file: {}", e.getMessage(), e);
@@ -99,17 +98,20 @@ public class SithClanFileManager
     }
 
     /**
-     * Get event schedule from local file
+     * Get event schedule from local file.
      * 
-     * @return String JSON schedule
+     * @return String JSON schedule or null if no schedule
      */
     public String readScheduleFile()
     {
+        if (!hasSavedSchedule())
+        {
+            return null;
+        }
         try
         {
-            // read schedule from file
             String jsonSchedule = Files.readString(storedScheduleFile.toPath(), StandardCharsets.UTF_8);
-            return jsonSchedule.isBlank() ? null : jsonSchedule;
+            return jsonSchedule;
         } catch (Exception e)
         {
             log.error("Exception while reading schedule from file: {}", e.getMessage(), e);
@@ -118,18 +120,16 @@ public class SithClanFileManager
     }
 
     /**
-     * Save list of event subscriptions
+     * Save list of event subscriptions.
      * 
      * @param subscriptions
-     *                          ArrayList<String> list of event subscriptions to be
-     *                          save
+     *                          ArrayList<String> list of saved event subscriptions
      */
     private void saveSubscriptions(ArrayList<String> subscriptions)
     {
-        try (FileWriter fileWriter = new FileWriter(storedSubscriptionsFile))
+        try
         {
-            // write subscriptions to file
-            fileWriter.write(gson.toJson(subscriptions));
+            Files.writeString(storedSubscriptionsFile.toPath(), gson.toJson(subscriptions), StandardCharsets.UTF_8);
         } catch (Exception e)
         {
             log.error("Exception while saving event subscriptions: {}", e.getMessage(), e);
@@ -137,20 +137,18 @@ public class SithClanFileManager
     }
 
     /**
-     * Get list of saved or cached event subscriptions
+     * Get list of saved or cached event subscriptions.
      * 
      * @return ArrayList<String> list of subscribed events
      */
     private ArrayList<String> loadSubscriptions()
     {
-        // return cached subscriptions
         if (cachedSubscriptions != null)
         {
             return cachedSubscriptions;
         }
         try
         {
-            // load subscriptions from file
             String input = Files.readString(storedSubscriptionsFile.toPath(), StandardCharsets.UTF_8);
 
             if (input.isBlank())
@@ -171,7 +169,7 @@ public class SithClanFileManager
     }
 
     /**
-     * Add new event subscription
+     * Add new event subscription.
      * 
      * @param eventTitle
      *                       String title of event
@@ -187,7 +185,7 @@ public class SithClanFileManager
     }
 
     /**
-     * Remove event subscription
+     * Remove an event subscription.
      * 
      * @param eventTitle
      *                       String title of event
@@ -200,11 +198,11 @@ public class SithClanFileManager
     }
 
     /**
-     * Check if user is subscribed to event
+     * Check if user is subscribed to event.
      * 
      * @param eventTitle
      *                       String title of event
-     * @return boolean whether event is subscribed
+     * @return boolean True if event is subscribed to
      */
     public boolean isSubscribed(String eventTitle)
     {
@@ -217,17 +215,16 @@ public class SithClanFileManager
      */
 
     /**
-     * Read Clan Event Attendance file
+     * Read Clan Event Attendance plugin file.
      * 
      * @param file
-     *                 File event log file to read
+     *                 File event log to read
      * @return String assembled event log text
      */
     public String readAttendanceFile(File file)
     {
         try
         {
-            // read file as string
             return Files.readString(file.toPath(), StandardCharsets.UTF_8);
         } catch (IOException e)
         {
@@ -237,17 +234,15 @@ public class SithClanFileManager
     }
 
     /**
-     * Read most recent Clan Event Attendance file
+     * Read most recent Clan Event Attendance plugin file.
      *
-     * @return String file contents, or null on failure
+     * @return String file contents
      */
     public String readLatestAttendanceFile()
     {
-        // TODO: CUSTOM ERROR MESSAGES FOR STATUS LABEL
         // get clan event attendance directory
         File dir = new File(RuneLite.RUNELITE_DIR, SithClanConstants.CLAN_EVENT_ATTENDANCE_DIR);
 
-        // if directory doesn't exist
         if (!dir.exists() || !dir.isDirectory())
         {
             log.warn("Attendance directory not found: {}", dir.getAbsolutePath());
@@ -265,14 +260,13 @@ public class SithClanFileManager
 
         // sort files by latest first
         File latest = Arrays.stream(files)
-                .max(Comparator.comparingLong(File::lastModified))
+                .max(Comparator.comparingLong(file -> file.lastModified()))
                 .orElse(null);
 
         if (latest == null)
         {
             return null;
         }
-
         return readAttendanceFile(latest);
     }
 

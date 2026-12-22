@@ -229,21 +229,22 @@ public class SithClanUtil
     }
 
     /**
-     * Checks if a request is rate limited
+     * Checks if a request should be rate limited.
      * 
      * @param lastFetched
      *                            ZonedDateTime timestamp of last fetch
      * @param cooldownMinutes
      *                            int rate limiting amount in minutes
      * @param isSenateMember
-     *                            boolean if senate bypass rate limiting
-     * @return boolean if rate limited
+     *                            boolean If true, allowed to bypass rate limiting
+     * @return boolean True if request is rate limited
      */
     public static boolean isRateLimited(ZonedDateTime lastFetched, int cooldownMinutes, boolean isSenateMember)
     {
         if (isSenateMember)
+        {
             return false;
-
+        }
         return lastFetched != null && ZonedDateTime.now().isBefore(lastFetched.plusMinutes((cooldownMinutes)));
     }
 

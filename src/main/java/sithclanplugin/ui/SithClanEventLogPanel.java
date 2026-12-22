@@ -310,15 +310,15 @@ public class SithClanEventLogPanel extends JPanel
     private boolean validateMembers(String[] eventLog)
     {
         // load roster if not cached
-        if (memberRoster.getRoster().isEmpty())
+        int status = memberRoster.parseRosterFromGet(true);
+        if (status != SithClanConstants.STATUS_OK)
         {
-            int status = memberRoster.parseRosterFromGet();
-
-            if (status != SithClanConstants.STATUS_OK)
+            if (memberRoster.getRoster().isEmpty())
             {
                 SwingUtilities.invokeLater(() -> showError(ROSTER_ERROR_WARNING));
                 return false;
             }
+            log.warn("Refresh roster failed, using cached roster.");
         }
 
         // find members in table

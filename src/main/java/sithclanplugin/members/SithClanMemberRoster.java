@@ -48,7 +48,7 @@ import sithclanplugin.util.SithClanConstants;
 import sithclanplugin.util.SithClanState;
 import sithclanplugin.util.SithClanUtil;
 
-// refactored july 14
+// refactored dec 22
 
 /**
  * Member Roster Object
@@ -89,7 +89,7 @@ public class SithClanMemberRoster
      */
 
     /**
-     * Create and send HTTP GET request for member roster
+     * Send HTTP GET request for member roster.
      * 
      * @return String HTTP response with member roster
      */
@@ -99,7 +99,7 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Create and send HTTP POST request to post member roster
+     * Send HTTP POST request to post member roster.
      * 
      * @param jsonData
      *                     String JSON member roster as string
@@ -116,15 +116,28 @@ public class SithClanMemberRoster
      */
 
     /**
-     * Get member roster
-     * Includes rate limiting of 5 mins
+     * Get member roster without bypassing rate limiting.
      * 
      * @return int SithClanPluginConstants status code
      */
     public int parseRosterFromGet()
     {
+        return parseRosterFromGet(false);
+    }
+
+    /**
+     * Get member roster. Includes rate limiting of 5 mins.
+     * 
+     * @param ignoreCooldown
+     *                           boolean If true bypass rate limiting
+     * 
+     * @return int SithClanPluginConstants status code
+     */
+    public int parseRosterFromGet(boolean ignoreCooldown)
+    {
         // rate limiting
-        if (SithClanUtil.isRateLimited(lastFetchTime, ROSTER_FETCH_COOLDOWN_MINUTES, state.isSenateMember()))
+        if (!ignoreCooldown
+                && SithClanUtil.isRateLimited(lastFetchTime, ROSTER_FETCH_COOLDOWN_MINUTES, state.isSenateMember()))
         {
             log.debug("Roster fetch skipped: rate limited");
             return SithClanConstants.STATUS_RATE_LIMITED;
@@ -143,11 +156,11 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Convert String input to JSON format for posting
+     * Convert String input to JSON format for posting.
      * 
      * @param rosterInput
      *                        String member roster from Senate panel
-     * @return int status code
+     * @return int SithClanPluginConstants status code
      */
     public int parseRosterForPost(String rosterInput)
     {
@@ -158,7 +171,7 @@ public class SithClanMemberRoster
         }
 
         String[] rosterInputList = rosterInput.split("\\r?\\n");
-        // convert into member roster
+        // convert into member roster object
         HashMap<String, SithClanMember> memberRoster = new HashMap<>();
         try
         {
@@ -175,10 +188,7 @@ public class SithClanMemberRoster
             return SithClanConstants.STATUS_BAD_INPUT;
         }
 
-        // convert to array for CloudFlare worker
-        Collection<SithClanMember> rosterOutput = memberRoster.values();
-        // store as JSON object
-        String data = gson.toJson(rosterOutput);
+        String data = gson.toJson(new LinkedHashSet<>(memberRoster.values()));
 
         String response = postMemberRoster(data);
         if (response == null)
@@ -197,7 +207,8 @@ public class SithClanMemberRoster
      */
 
     /**
-     * Convert member roster input list to SithClanMember HashMap
+     * Convert member roster input list to SithClanMember HashMap where key is
+     * members username as String and value is SithClanMember data object.
      * 
      * @param rosterInput
      *                        String[] member roster list
@@ -220,7 +231,7 @@ public class SithClanMemberRoster
             newMember.setMemberName(memberInfo[0]);
             newMember.setMemberRank(Integer.parseInt(memberInfo[1]));
             newMember.setMemberCredits(Integer.parseInt(memberInfo[2]));
-            // memberInfo[3] is users Discord ID which we are not storing
+            // memberInfo[3] is users Discord ID which is not stored
             newMember.setMemberDateJoined(memberInfo[4]);
             newMember.setMemberAltName(memberInfo[5].isBlank() ? null : memberInfo[5]);
             newMember.setMemberDatePromoted(memberInfo[6].isBlank() ? null
@@ -237,10 +248,11 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Deserialize JSON string to HashMap roster
+     * Deserialize JSON string to roster HashMap where key is members username as
+     * String and value is SithClanMember data object.
      * 
      * @param jsonRoster
-     *                       String member roster JSON
+     *                       String JSON member roster
      * @return HashMap<String, SithClanMember> deserialized member roster
      */
     private HashMap<String, SithClanMember> deserializeRoster(String jsonRoster)
@@ -263,7 +275,7 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Search for member by name
+     * Search for member by name.
      * 
      * @param name
      *                 String name of member to search for
@@ -275,7 +287,7 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Returns list of members based onsubstring
+     * Returns list of members based on substring.
      * 
      * @param substring
      *                      String substring to search for
@@ -298,7 +310,7 @@ public class SithClanMemberRoster
     }
 
     /**
-     * Creates map of all members with anniversaries today
+     * Creates map of all members with anniversaries today.
      * 
      * @return LinkedHashMap map of members and their # year anniversary
      */
@@ -307,7 +319,7 @@ public class SithClanMemberRoster
         LinkedHashMap<SithClanMember, Integer> anniversaryMembers = new LinkedHashMap<>();
         LocalDate today = LocalDate.now();
 
-        // removing alts from member list
+        // turning into hashset removes alts from map
         for (SithClanMember member : new LinkedHashSet<>(roster.values()))
         {
             try
