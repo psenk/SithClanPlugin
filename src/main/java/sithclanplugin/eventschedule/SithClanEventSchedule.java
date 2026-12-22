@@ -135,7 +135,6 @@ public class SithClanEventSchedule
             return SithClanConstants.STATUS_RATE_LIMITED;
         }
 
-        log.info("Fetching schedule from server..");
         // get fresh event schedule
         String jsonSchedule = getEventSchedule();
         if (jsonSchedule == null)
@@ -144,11 +143,8 @@ public class SithClanEventSchedule
         }
         // convert schedule to JSON
         this.schedule = deserializeSchedule(jsonSchedule);
-        log.info("Schedule loaded successfully: {} days",
-                schedule != null ? schedule.size() : 0);
         // saves schedule
         fileManager.saveScheduleLocally(jsonSchedule);
-        log.info("Schedule saved locally.");
         // refresh rate limiting
         this.lastTimeScheduleFetched = ZonedDateTime.now();
         // schedule event notifications
@@ -173,7 +169,6 @@ public class SithClanEventSchedule
             log.warn("Schedule post failed: no input");
             return SithClanConstants.STATUS_BAD_INPUT;
         }
-        log.info("Uploading schedule to server..");
         // split input into list of strings
         String[] scheduleInputList = scheduleInput.split("\\r?\\n");
         // turn list into event schedule
@@ -204,7 +199,6 @@ public class SithClanEventSchedule
         fileManager.saveScheduleLocally(data);
         // schedule event notifications
         notificationManager.scheduleNotifications(schedule);
-        log.info("Schedule uploaded successfully.");
         return SithClanConstants.STATUS_OK;
     }
 
@@ -224,12 +218,10 @@ public class SithClanEventSchedule
                 log.warn("Schedule loading from file failed: no file input");
                 return SithClanConstants.STATUS_BAD_INPUT;
             }
-            log.info("Reading schedule from file..");
             // convert schedule to JSON
             this.schedule = deserializeSchedule(jsonSchedule);
             // schedule event notifications
             notificationManager.scheduleNotifications(schedule);
-            log.info("Schedule loaded from file successfully.");
             return SithClanConstants.STATUS_OK;
         } catch (Exception e)
         {

@@ -152,7 +152,6 @@ public class SithClanAnnouncements
             return SithClanConstants.STATUS_RATE_LIMITED;
         }
 
-        log.info("Fetching announcements from server..");
         // get announcements
         String jsonAnnouncements = getAnnouncements();
         if (jsonAnnouncements == null)
@@ -161,8 +160,6 @@ public class SithClanAnnouncements
         }
         // convert announcements to JSON
         this.announcementsList = deserializeAnnouncements(jsonAnnouncements);
-        log.info("Announcements loaded successfully: {} announcements",
-                announcementsList.isEmpty() ? 0 : announcementsList.size());
         // refresh rate limiting timestamp
         this.lastTimeAnnouncementsFetched = ZonedDateTime.now();
         return SithClanConstants.STATUS_OK;
@@ -183,7 +180,6 @@ public class SithClanAnnouncements
             return SithClanConstants.STATUS_BAD_INPUT;
         }
 
-        log.info("Posting announcement to server..");
         // turn string into announcement object
         SithClanAnnouncement announcement = convertAnnouncement(announcementInput);
         if (announcement == null)
@@ -207,7 +203,6 @@ public class SithClanAnnouncements
         {
             this.announcementsList = deserializeAnnouncements(newAnnouncements);
         }
-        log.info("Announcement posted successfully.");
         return SithClanConstants.STATUS_RESOURCE_CREATED;
     }
 
@@ -228,7 +223,6 @@ public class SithClanAnnouncements
             return SithClanConstants.STATUS_BAD_INPUT;
         }
 
-        log.info("Sending announcement edit to server..");
         // turn string into announcement object
         SithClanAnnouncement announcement = convertAnnouncement(announcementInput, id);
         if (announcement == null)
@@ -249,7 +243,6 @@ public class SithClanAnnouncements
         // replace announcement in cache
         announcementsList.remove(getAnnouncementById(id));
         announcementsList.add(announcement);
-        log.info("Announcement editted successfully.");
         return SithClanConstants.STATUS_OK;
     }
 
@@ -268,7 +261,6 @@ public class SithClanAnnouncements
             return SithClanConstants.STATUS_BAD_INPUT;
         }
 
-        log.info("Sending announcement deletion to server..");
         String response = deleteAnnouncement(id);
         if (response == null)
         {
@@ -282,7 +274,6 @@ public class SithClanAnnouncements
         {
             log.error("NoSuchElementException during announcement deletion: {}", e.getMessage());
         }
-        log.info("Announcement deleted successfully.");
         return SithClanConstants.STATUS_OK;
     }
 

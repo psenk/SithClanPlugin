@@ -186,7 +186,6 @@ public class SithClanUtil
                 return null;
             }
             String body = responseBody.string();
-            log.info("Request to {} succeeded ({} bytes)", safeUrl(request), body.length());
             return body;
         } catch (Exception e)
         {

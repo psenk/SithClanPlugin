@@ -243,7 +243,6 @@ public class SithClanEventLogPanel extends JPanel
                 return;
             }
         }
-        log.info("Event log posted to Discord successfully ({} message(s)).", messages.size());
         SwingUtilities.invokeLater(() ->
         {
             eventLogTextArea.setText(TEXT_AREA_DEFAULT);

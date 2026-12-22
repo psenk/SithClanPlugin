@@ -130,7 +130,6 @@ public class SithClanMemberRoster
             return SithClanConstants.STATUS_RATE_LIMITED;
         }
 
-        log.info("Fetching roster..");
         String jsonRoster = getMemberRoster();
         if (jsonRoster == null)
         {
@@ -140,7 +139,6 @@ public class SithClanMemberRoster
         // convert roster to JSON
         this.roster = deserializeRoster(jsonRoster);
         this.lastFetchTime = ZonedDateTime.now();
-        log.info("Roster loaded successfully");
         return SithClanConstants.STATUS_OK;
     }
 
@@ -158,7 +156,6 @@ public class SithClanMemberRoster
             log.warn("Roster post failed: no input");
             return SithClanConstants.STATUS_BAD_INPUT;
         }
-        log.info("Posting member roster..");
 
         String[] rosterInputList = rosterInput.split("\\r?\\n");
         // convert into member roster
@@ -192,7 +189,6 @@ public class SithClanMemberRoster
         // save roster
         this.roster = memberRoster;
         this.dateRosterPosted = ZonedDateTime.now();
-        log.info("Member roster posted successfully");
         return SithClanConstants.STATUS_OK;
     }
 

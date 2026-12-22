@@ -88,12 +88,10 @@ public class SithClanFileManager
      */
     public void saveScheduleLocally(String data)
     {
-        log.info("Saving schedule to file..");
         try (FileWriter fileWriter = new FileWriter(storedScheduleFile))
         {
             // write data to file
             fileWriter.write(data);
-            log.info("Schedule saved successfully.");
         } catch (Exception e)
         {
             log.error("Exception while saving schedule to file: {}", e.getMessage(), e);
@@ -109,7 +107,6 @@ public class SithClanFileManager
     {
         try
         {
-            log.info("Reading schedule from file..");
             // read schedule from file
             String jsonSchedule = Files.readString(storedScheduleFile.toPath(), StandardCharsets.UTF_8);
             return jsonSchedule.isBlank() ? null : jsonSchedule;
@@ -276,7 +273,6 @@ public class SithClanFileManager
             return null;
         }
 
-        log.info("Reading latest attendance file: {}", latest.getName());
         return readAttendanceFile(latest);
     }
 
