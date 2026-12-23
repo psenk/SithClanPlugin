@@ -31,7 +31,11 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -475,5 +479,36 @@ public class SithClanUtil
     {
         String url = request.url().toString();
         return url.startsWith(SithClanConstants.URI_PREFIX + "/") ? url : request.url().host();
+    }
+
+    /**
+     * Converts date and time to users local date and time.
+     * 
+     * @param date
+     *                 String date to convert
+     * @param time
+     *                 String time to convert
+     * @return ZonedDateTime converted date and time
+     */
+    public static ZonedDateTime toLocalEventTime(String date, String time)
+    {
+        return ZonedDateTime.of(LocalDate.parse(date, SithClanConstants.DATE_FORMATTER),
+                LocalTime.parse(time, SithClanConstants.TIME_FORMATTER), SithClanConstants.EST_ZONE)
+                .withZoneSameInstant((ZoneId.systemDefault()));
+    }
+
+    /**
+     * Formats zoned date time into readable string countdown.
+     * 
+     * @param startTime
+     *                      ZonedDateTime end time of countdown
+     * @return String formatted string countdown of time until input time
+     */
+    public static String formatCountdown(ZonedDateTime startTime)
+    {
+        long minutesUntil = ChronoUnit.MINUTES.between(ZonedDateTime.now(), startTime);
+        long hours = minutesUntil / 60;
+        long minutes = minutesUntil % 60;
+        return hours > 0 ? "in " + hours + "h " + minutes + "m" : "in " + minutes + "m";
     }
 }

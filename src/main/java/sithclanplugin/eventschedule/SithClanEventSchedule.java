@@ -74,7 +74,7 @@ public class SithClanEventSchedule
     @Inject
     private SithClanNotificationManager notificationManager;
 
-    private ArrayList<SithClanDaySchedule> schedule;
+    private volatile ArrayList<SithClanDaySchedule> schedule;
     private ZonedDateTime lastTimeScheduleFetched;
     private ArrayList<String> scheduleErrors = new ArrayList<>();
 
@@ -429,5 +429,45 @@ public class SithClanEventSchedule
         {
             return false;
         }
+    }
+
+    /**
+     * Gets next upcoming event on the schedule.
+     * 
+     * @return SithClanUpcomingEvent upcoming event object
+     */
+    public SithClanUpcomingEvent findNextEvent()
+    {
+        ArrayList<SithClanDaySchedule> currentSchedule = schedule;
+        if (currentSchedule == null)
+        {
+            return null;
+        }
+
+        ZonedDateTime now = ZonedDateTime.now();
+        SithClanUpcomingEvent nextEvent = null;
+
+        for (SithClanDaySchedule day : currentSchedule)
+        {
+            if (day.getEvents() == null)
+            {
+                continue;
+            }
+            for (SithClanEvent event : day.getEvents())
+            {
+                try
+                {
+                    ZonedDateTime startTime = SithClanUtil.toLocalEventTime(day.getDate(), event.getEventTime());
+                    if (startTime.isAfter(now) && (nextEvent == null || startTime.isBefore(nextEvent.getStartTime())))
+                    {
+                        nextEvent = new SithClanUpcomingEvent(event, startTime);
+                    }
+                } catch (Exception e)
+                {
+                    log.warn("Skipping event with unreadable date or time: {}", event.getEventTitle());
+                }
+            }
+        }
+        return nextEvent;
     }
 }

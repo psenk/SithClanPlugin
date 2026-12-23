@@ -28,6 +28,8 @@ package sithclanplugin.managers;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Type;
+import java.nio.charset.Charset;
+import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -149,7 +151,7 @@ public class SithClanFileManager
         }
         try
         {
-            String input = Files.readString(storedSubscriptionsFile.toPath(), StandardCharsets.UTF_8);
+            String input = readSubscriptionFile();
 
             if (input.isBlank())
             {
@@ -208,6 +210,23 @@ public class SithClanFileManager
     {
         ArrayList<String> subscriptions = loadSubscriptions();
         return subscriptions.contains(eventTitle);
+    }
+
+    /**
+     * Reads local subscription file.
+     * 
+     * @return String subscription file as string
+     * @throws IOException
+     */
+    private String readSubscriptionFile() throws IOException
+    {
+        try
+        {
+            return Files.readString(storedSubscriptionsFile.toPath(), StandardCharsets.UTF_8);
+        } catch (MalformedInputException e)
+        {
+            return Files.readString(storedSubscriptionsFile.toPath(), Charset.defaultCharset());
+        }
     }
 
     /**

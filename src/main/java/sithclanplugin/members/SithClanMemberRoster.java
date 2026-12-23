@@ -30,7 +30,6 @@ import java.time.Period;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -150,7 +149,14 @@ public class SithClanMemberRoster
             return SithClanConstants.STATUS_NOT_FOUND;
         }
         // convert roster to JSON
-        this.roster = deserializeRoster(jsonRoster);
+        try
+        {
+            this.roster = deserializeRoster(jsonRoster);
+        } catch (Exception e)
+        {
+            log.error("Unable to read member roster: {}", e.getMessage(), e);
+            return SithClanConstants.STATUS_NOT_FOUND;
+        }
         this.lastFetchTime = ZonedDateTime.now();
         return SithClanConstants.STATUS_OK;
     }

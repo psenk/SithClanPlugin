@@ -71,6 +71,7 @@ import sithclanplugin.SithClanConfig;
 import sithclanplugin.eventschedule.SithClanDaySchedule;
 import sithclanplugin.eventschedule.SithClanEvent;
 import sithclanplugin.eventschedule.SithClanEventSchedule;
+import sithclanplugin.eventschedule.SithClanUpcomingEvent;
 import sithclanplugin.managers.SithClanFileManager;
 import sithclanplugin.managers.SithClanNotificationManager;
 import sithclanplugin.util.SithClanConstants;
@@ -327,66 +328,17 @@ public class SithClanSchedulePanel extends JPanel
             return;
         }
 
-        ZonedDateTime now = ZonedDateTime.now();
-        ZonedDateTime nextEventTime = null;
-        String nextEventName = null;
-
-        // iterate through schedule
-        for (SithClanDaySchedule day : schedule)
-        {
-            for (SithClanEvent event : day.getEvents())
-            {
-                try
-                {
-                    ZonedDateTime estTime = ZonedDateTime.of(
-                            LocalDate.parse(day.getDate(), SithClanConstants.DATE_FORMATTER),
-                            LocalTime.parse(event.getEventTime(), SithClanConstants.TIME_FORMATTER),
-                            SithClanConstants.EST_ZONE);
-                    ZonedDateTime localTime = estTime.withZoneSameInstant(ZoneId.systemDefault());
-
-                    // check event hasn't happened
-                    if (localTime.isAfter(now))
-                    {
-                        if (nextEventTime == null || localTime.isBefore(nextEventTime))
-                        {
-                            nextEventTime = localTime;
-                            nextEventName = SithClanUtil.removeEmojis(event.getEventTitle());
-                        }
-                    }
-                } catch (Exception e)
-                {
-                    log.error("Exception while updating next event display: {}", e.getMessage(), e);
-                }
-            }
-        }
-
-        // no future events found
-        if (nextEventTime == null)
+        SithClanUpcomingEvent nextEvent = eventSchedule.findNextEvent();
+        if (nextEvent == null)
         {
             nextEventLabel.setText(NO_UPCOMING_EVENTS);
-            nextEventLabel.setVisible(true);
-            nextEventPanel.setVisible(true);
-            return;
-        }
-
-        // how long until event
-        long minutesUntil = ChronoUnit.MINUTES.between(now, nextEventTime);
-        long hours = minutesUntil / 60;
-        long minutes = minutesUntil % 60;
-
-        String countdown;
-        if (hours > 0)
-        {
-            countdown = "in " + hours + "h " + minutes + "m";
         } else
         {
-            countdown = "in " + minutes + "m";
+            String title = SithClanUtil.removeEmojis(nextEvent.getEvent().getEventTitle());
+            nextEventLabel.setText("<html><b>" + HtmlEscapers.htmlEscaper().escape(title) + "</b><br />"
+                    + nextEvent.getStartTime().format(SithClanConstants.TIME_FORMATTER) + " ("
+                    + SithClanUtil.formatCountdown(nextEvent.getStartTime()) + ")</html>");
         }
-
-        String timeString = nextEventTime.format(SithClanConstants.TIME_FORMATTER);
-
-        nextEventLabel.setText("<html><b>" + HtmlEscapers.htmlEscaper().escape(nextEventName) + "</b><br />"
-                + timeString + " (" + countdown + ")</html>");
         nextEventLabel.setVisible(true);
         nextEventPanel.setVisible(true);
     }

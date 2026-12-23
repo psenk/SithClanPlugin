@@ -27,7 +27,9 @@ package sithclanplugin;
 
 import java.awt.image.BufferedImage;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 
@@ -47,6 +49,7 @@ import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.clan.ClanSettings;
 import net.runelite.api.events.ClanChannelChanged;
+import net.runelite.api.events.CommandExecuted;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuEntryAdded;
@@ -71,6 +74,7 @@ import okhttp3.OkHttpClient;
 import sithclanplugin.announcements.SithClanAnnouncements;
 import sithclanplugin.dto.StartupResponse;
 import sithclanplugin.eventschedule.SithClanEventSchedule;
+import sithclanplugin.eventschedule.SithClanUpcomingEvent;
 import sithclanplugin.managers.SithClanFileManager;
 import sithclanplugin.managers.SithClanNotificationManager;
 import sithclanplugin.members.SithClanMember;
@@ -142,6 +146,11 @@ public class SithClanPlugin extends Plugin
 	private static final String PLUGIN_ICON_PATH = "/icon.png";
 	private static final String PLUGIN_TOOLTIP = "Sith Clan Plugin";
 	private static final String SITH_LOOKUP = "Sith Lookup";
+	private static final String CHAT_COMMAND = "sith";
+	private static final String COMMAND_USAGE = "Sith commands: ::" + CHAT_COMMAND + " event";
+	private static final String COMMAND_NOT_IN_CLAN = "Sith commands are only available to clan members.";
+	private static final String NO_UPCOMING_EVENTS = "No upcoming clan events.";
+	private static final DateTimeFormatter EVENT_CHAT_FORMATTER = DateTimeFormatter.ofPattern("EEE h:mm a");
 
 	/**
 	 * RUNELITE FUNCTIONS
@@ -443,6 +452,38 @@ public class SithClanPlugin extends Plugin
 	}
 
 	/**
+	 * Runs whenever chat command is executed.
+	 * 
+	 * @param event
+	 *                  CommandExecuted chat event
+	 */
+	@Subscribe
+	public void onCommandExecuted(CommandExecuted event)
+	{
+		if (!event.getCommand().equalsIgnoreCase(CHAT_COMMAND))
+		{
+			return;
+		}
+
+		if (!isInClan() && !SithClanConstants.BYPASS_CLAN_CHECK)
+		{
+			postChatMessage(new ChatMessageBuilder().append(COMMAND_NOT_IN_CLAN).build());
+			return;
+		}
+
+		String subcommand = String.join(" ", event.getArguments()).trim().toLowerCase(Locale.ROOT);
+		switch (subcommand)
+		{
+			case "event":
+				postNextEvent();
+				break;
+			default:
+				postChatMessage(new ChatMessageBuilder().append(COMMAND_USAGE).build());
+				break;
+		}
+	}
+
+	/**
 	 * Access config from RL side panel
 	 * 
 	 * @param configManager
@@ -518,12 +559,9 @@ public class SithClanPlugin extends Plugin
 				.append(ChatColorType.HIGHLIGHT)
 				.append(years + yearLabel)
 				.append(ChatColorType.NORMAL)
-				.append(" anniversary in Sith!").build();
+				.append(" anniversary in Sith!").build(); 
 
-		chatMessageManager.queue(QueuedMessage.builder()
-				.type(ChatMessageType.CONSOLE)
-				.runeLiteFormattedMessage(chatMessage)
-				.build());
+		postChatMessage(chatMessage);
 	}
 
 	/**
@@ -597,5 +635,65 @@ public class SithClanPlugin extends Plugin
 			uiPanel.get().navigateToMemberCard();
 			uiPanel.get().getMembersPanel().searchMemberFromMenu(username);
 		});
+	}
+
+	/**
+	 * Posts next event message to chat box.
+	 */
+	private void postNextEvent()
+	{
+		SithClanUpcomingEvent nextEvent = eventSchedule.findNextEvent();
+		if (nextEvent == null)
+		{
+			postChatMessage(new ChatMessageBuilder().append(NO_UPCOMING_EVENTS).build());
+			return;
+		}
+
+		String title = toChatText(nextEvent.getEvent().getEventTitle());
+		String host = toChatText(nextEvent.getEvent().getEventHost());
+		String location = toChatText(nextEvent.getEvent().getEventLocation());
+
+		ChatMessageBuilder message = new ChatMessageBuilder()
+				.append(ChatColorType.NORMAL)
+				.append("Next event: ")
+				.append(ChatColorType.HIGHLIGHT)
+				.append(title)
+				.append(ChatColorType.NORMAL)
+				.append(" - " + nextEvent.getStartTime().format(EVENT_CHAT_FORMATTER) + " ("
+						+ SithClanUtil.formatCountdown(nextEvent.getStartTime()) + ")");
+
+		if (!host.isEmpty())
+		{
+			message.append(" - Host: " + host);
+		}
+		if (!location.isEmpty())
+		{
+			message.append(" - " + location);
+		}
+		postChatMessage(message.build());
+	}
+
+	/**
+	 * Keeps only printable characters from text.
+	 * 
+	 * @param text
+	 *                 String input text
+	 * @return String converted string text for chat
+	 */
+	private String toChatText(String text)
+	{
+		return text == null ? "" : Text.JAGEX_PRINTABLE_CHAR_MATCHER.retainFrom(SithClanUtil.removeEmojis(text).trim());
+	}
+
+	/**
+	 * Sends the chat message to the client.
+	 * 
+	 * @param message
+	 *                    String message to send
+	 */
+	private void postChatMessage(String message)
+	{
+		chatMessageManager
+				.queue(QueuedMessage.builder().type(ChatMessageType.CONSOLE).runeLiteFormattedMessage(message).build());
 	}
 }
